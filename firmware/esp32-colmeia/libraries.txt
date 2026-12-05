@@ -1,0 +1,11 @@
+# Bibliotecas para o editor web do Wokwi (wokwi.com)
+HX711 Arduino Library
+OneWire
+DallasTemperature
+DHT sensor library
+Adafruit Unified Sensor
+Adafruit SSD1306
+Adafruit GFX Library
+PubSubClient
+ArduinoJson
+arduinoFFT

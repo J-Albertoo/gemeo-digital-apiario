@@ -1,0 +1,28 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+
+# dados gerados (regenere com python -m simulator.dataset)
+data/synthetic/
+data/*.db
+data/*.db-shm
+data/*.db-wal
+data/*.log
+
+# firmware
+firmware/esp32-colmeia/.pio/
+firmware/esp32-colmeia/.vscode/
+.pio/
+
+# editores / SO
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+.claude/

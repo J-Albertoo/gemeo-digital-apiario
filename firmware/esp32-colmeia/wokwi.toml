@@ -1,0 +1,14 @@
+# Wokwi para VS Code / wokwi-cli: roda o firmware compilado pelo PlatformIO (pio run)
+[wokwi]
+version = 1
+firmware = '.pio/build/esp32dev/firmware.bin'
+elf = '.pio/build/esp32dev/firmware.elf'
+
+# Chips customizados (compilados para WebAssembly — ver chips/build.py)
+[[chip]]
+name = 'bee-mic'
+binary = 'chips/bee-mic.chip.wasm'
+
+[[chip]]
+name = 'bee-gate'
+binary = 'chips/bee-gate.chip.wasm'

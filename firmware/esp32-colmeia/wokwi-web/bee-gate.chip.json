@@ -1,0 +1,9 @@
+{
+  "name": "Bee Gate",
+  "author": "Gemeo Digital do Apiario",
+  "pins": ["A", "B", "VCC", "GND"],
+  "controls": [
+    { "id": "inRate", "label": "Abelhas entrando / min", "type": "range", "min": 0, "max": 120, "step": 1 },
+    { "id": "outRate", "label": "Abelhas saindo / min", "type": "range", "min": 0, "max": 120, "step": 1 }
+  ]
+}

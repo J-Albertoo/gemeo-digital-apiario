@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gêmeo Digital de um Apiário</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 28 9v14l-12 7L4 23V9z' fill='%23e3a32b'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/app.css">
+  <script src="vendor/echarts.min.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M16 2 28 9v14l-12 7L4 23V9z" fill="none" stroke="#e3a32b" stroke-width="2.2"/>
+      <path d="M16 9.5 22 13v6.5L16 23l-6-3.5V13z" fill="#e3a32b"/>
+    </svg>
+    <div>
+      <div class="t1">Gêmeo Digital · Apiário</div>
+      <div class="t2" id="apiary-name">—</div>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs">
+    <a href="#/apiario" data-view="apiario">Apiário</a>
+    <a href="#/colmeia" data-view="colmeia">Colmeia</a>
+    <a href="#/alertas" data-view="alertas">Alertas <span id="tab-alert-count" class="faint"></span></a>
+    <a href="#/lab" data-view="lab">Laboratório</a>
+    <a href="#/validacao" data-view="validacao">Validação</a>
+    <a href="#/arquitetura" data-view="arquitetura">Arquitetura</a>
+  </nav>
+  <div class="topright">
+    <span class="pill" title="Relógio do gêmeo (tempo simulado ou real)"><span id="clock-mode">—</span><b id="clock" class="num">—</b><span id="clock-speed"></span></span>
+    <span class="pill" title="Clima observado no apiário" id="weather-pill">—</span>
+    <span class="pill" title="Conexão MQTT do gêmeo com o broker"><span class="dot" id="mqtt-dot"></span>MQTT</span>
+    <span class="pill" title="Conexão em tempo real do painel (WebSocket)"><span class="dot" id="ws-dot"></span>Ao vivo</span>
+  </div>
+</header>
+
+<main>
+  <!-- ============================================================ APIÁRIO -->
+  <section class="view" id="view-apiario">
+    <div class="grid g-4" id="kpis"></div>
+    <div class="section-title"><h2>Colmeias</h2><span class="line"></span>
+      <span class="faint" style="font-size:12px">clique em uma colmeia para abrir a réplica virtual</span></div>
+    <div class="comb" id="comb"></div>
+    <div class="grid g-2" style="margin-top:14px">
+      <div class="card">
+        <div class="card-head"><div><h3>Previsão do tempo · 48 h</h3>
+          <div class="sub">Temperatura do ar prevista (°C) — entrada do modelo físico para antecipar estresse térmico</div></div></div>
+        <div class="chart short" id="ch-forecast"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><h3>Alertas ativos</h3><div class="sub">Mais recentes primeiro</div></div>
+          <a href="#/alertas" style="font-size:12.5px">ver todos →</a></div>
+        <div id="apiary-alerts"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ COLMEIA -->
+  <section class="view" id="view-colmeia">
+    <div class="row" style="margin-bottom:12px; justify-content:space-between">
+      <div class="row">
+        <select id="hive-select" aria-label="Escolher colmeia"></select>
+        <span id="hive-status"></span>
+        <span class="pill" id="hive-sync">—</span>
+        <span class="pill" id="hive-src">—</span>
+      </div>
+      <div class="row">
+        <span class="faint" style="font-size:12px">Janela</span>
+        <div class="seg" id="range-seg">
+          <button data-h="24">24 h</button><button data-h="72" class="active">3 dias</button><button data-h="168">7 dias</button><button data-h="288">12 dias</button>
+        </div>
+        <a class="btn sm" id="export-csv" href="#">Exportar CSV</a>
+      </div>
+    </div>
+    <div class="grid g-hive">
+      <div class="grid" style="gap:14px">
+        <div class="card twin-wrap">
+          <div class="card-head"><div><h3>Réplica virtual</h3><div class="sub">Estado atual sincronizado com os sensores</div></div></div>
+          <div id="twin-svg"></div>
+          <div class="twin-legend">
+            <span><i style="background:#338ced"></i>ninho frio</span>
+            <span><i style="background:#6b6358"></i>34,5 °C</span>
+            <span><i style="background:#eb6263"></i>ninho quente</span>
+            <span><i style="background:#e3a32b"></i>reserva de mel</span>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><h3>Atuadores e comandos</h3><div class="sub">Gêmeo → MQTT → nó ESP32 (com confirmação/ACK)</div></div></div>
+          <div class="row" id="cmd-buttons">
+            <button class="btn" id="btn-fan">Ventilação</button>
+            <button class="btn" id="btn-tare">Tarar balança</button>
+            <button class="btn" id="btn-identify">Identificar (LED)</button>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <label class="switch"><input type="checkbox" id="auto-fan"> Ventilação automática pelo gêmeo (malha fechada)</label>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <label class="fld" style="flex-direction:row; align-items:center; gap:8px">Tara da caixa vazia (kg)
+              <input type="number" id="tare-cfg" step="0.1" style="width:90px"></label>
+            <button class="btn sm" id="btn-save-cfg">Salvar</button>
+          </div>
+          <div id="cmd-log" style="margin-top:10px; font-size:12px"></div>
+        </div>
+        <div class="card" id="truth-card">
+          <div class="card-head"><div><h3>Laboratório · verdade de campo</h3>
+            <div class="sub">Estado oculto da colônia no simulador × o que o gêmeo estima</div></div></div>
+          <div id="truth"></div>
+        </div>
+      </div>
+      <div class="grid" style="gap:14px">
+        <div class="card">
+          <div class="card-head"><div><h3>Estado da colônia</h3><div class="sub" id="state-sub">—</div></div></div>
+          <div class="tiles" id="tiles"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><h3>Riscos previstos (modelo híbrido)</h3>
+            <div class="sub">Fusão de regras/física com gradient boosting · a marca vertical é o limiar de alerta</div></div></div>
+          <div id="risks"></div>
+        </div>
+        <div class="grid g-2">
+          <div class="card"><h3>Peso da colmeia</h3><div class="sub">kg · balança HX711 · ciclo diário do forrageamento</div>
+            <div class="chart" id="ch-weight"></div></div>
+          <div class="card"><h3>Temperaturas</h3><div class="sub">°C · DS18B20 no ninho, DHT22 sob a tampa, ambiente e modelo físico</div>
+            <div class="chart" id="ch-temp"></div></div>
+          <div class="card"><h3>Projeção física · 48 h</h3><div class="sub">Temperatura do ninho prevista com a previsão do tempo (°C)</div>
+            <div class="chart" id="ch-proj"></div></div>
+          <div class="card"><h3>Reserva de mel projetada · 7 dias</h3><div class="sub">kg · estimada pelo peso, extrapolando a tendência</div>
+            <div class="chart" id="ch-reserve"></div></div>
+          <div class="card"><h3>Espectro do zumbido</h3><div class="sub">Fração da energia por banda (FFT de 512 pontos no ESP32)</div>
+            <div class="chart" id="ch-spec"></div></div>
+          <div class="card"><h3>Piping / tooting</h3><div class="sub">Razão de energia 400–500 Hz ÷ 200–300 Hz (sinal de pré-enxameação)</div>
+            <div class="chart" id="ch-piping"></div></div>
+          <div class="card"><h3>Tráfego no alvado</h3><div class="sub">abelhas/min · barreiras IR direcionais</div>
+            <div class="chart" id="ch-traffic"></div></div>
+          <div class="card"><h3>Umidade interna</h3><div class="sub">% UR · DHT22</div>
+            <div class="chart" id="ch-rh"></div></div>
+        </div>
+        <div class="card"><h3>Riscos ao longo do tempo</h3><div class="sub">Probabilidade fundida por tipo de evento (0–1)</div>
+          <div class="chart" id="ch-risk"></div></div>
+        <div class="card">
+          <div class="card-head"><div><h3>Registro do apicultor</h3>
+            <div class="sub">Inspeções e manejos — referência para calibrar e validar o gêmeo (e para não gerar falsos alarmes)</div></div></div>
+          <div class="form-grid" id="log-form">
+            <label class="fld">Tipo<select id="log-kind">
+              <option value="inspection">Inspeção</option><option value="harvest">Colheita</option>
+              <option value="feeding">Alimentação</option><option value="treatment">Tratamento</option><option value="note">Nota</option></select></label>
+            <label class="fld">Rainha vista?<select id="log-queen"><option value="">—</option><option value="1">Sim</option><option value="0">Não</option></select></label>
+            <label class="fld">Quadros de cria<input type="number" id="log-brood" min="0" max="20" step="1"></label>
+            <label class="fld">Realeiras?<select id="log-cells"><option value="">—</option><option value="1">Sim</option><option value="0">Não</option></select></label>
+            <label class="fld">kg (colheita/alimento)<input type="number" id="log-kg" step="0.5"></label>
+            <label class="fld" style="grid-column: span 2">Notas<input type="text" id="log-notes" placeholder="observações"></label>
+            <label class="switch"><input type="checkbox" id="log-apply" checked> aplicar no simulador</label>
+            <button class="btn primary" id="btn-log">Registrar</button>
+          </div>
+          <div id="log-list" style="margin-top:10px"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ ALERTAS -->
+  <section class="view" id="view-alertas">
+    <div class="row" style="justify-content:space-between; margin-bottom:12px">
+      <h2 style="font-size:18px">Alertas</h2>
+      <div class="row">
+        <div class="seg" id="alert-filter"><button data-f="active" class="active">Ativos</button><button data-f="all">Todos</button></div>
+        <select id="alert-hive"><option value="">Todas as colmeias</option></select>
+      </div>
+    </div>
+    <div class="card"><div id="alerts-table"></div></div>
+  </section>
+
+  <!-- ============================================================ LABORATÓRIO -->
+  <section class="view" id="view-lab">
+    <div class="grid g-2">
+      <div class="card">
+        <h3>Relógio da simulação</h3>
+        <div class="sub">Segundos simulados por segundo real. 900× = cada leitura de 15 min chega a cada 1 s.</div>
+        <div class="row">
+          <div class="seg" id="speed-seg">
+            <button data-v="60">60×</button><button data-v="300">300×</button><button data-v="900">900×</button>
+            <button data-v="1800">1800×</button><button data-v="3600">3600×</button>
+          </div>
+          <button class="btn" id="btn-pause">Pausar</button>
+        </div>
+        <h3 style="margin-top:18px">Injetar evento no mundo físico</h3>
+        <div class="sub">O gêmeo não "sabe" do evento: ele precisa detectá-lo pelos sensores.</div>
+        <div class="form-grid">
+          <label class="fld">Evento<select id="inj-event">
+            <option value="swarm">Enxameação (pré-enxameação → saída)</option>
+            <option value="heat_wave">Onda de calor</option>
+            <option value="dearth">Escassez de néctar</option>
+            <option value="queen_loss">Perda da rainha</option>
+            <option value="harvest">Colheita</option>
+            <option value="feeding">Alimentação</option>
+            <option value="inspection">Inspeção (abre a caixa)</option>
+          </select></label>
+          <label class="fld">Colmeia<select id="inj-hive"></select></label>
+          <label class="fld">Começa em (h)<input type="number" id="inj-in" value="0" min="0" step="1"></label>
+          <label class="fld">Duração (dias)<input type="number" id="inj-days" value="3" min="0.5" step="0.5"></label>
+          <label class="fld">Intensidade (°C)<input type="number" id="inj-int" value="9" min="2" max="15" step="0.5"></label>
+          <button class="btn primary" id="btn-inject">Injetar</button>
+        </div>
+        <p class="faint" style="font-size:12px; margin-bottom:0">Enxameação: "duração" = dias de pré-enxameação até a saída do enxame.
+          Onda de calor: sem "começa em", inicia em 24 h (para a previsão do tempo enxergar).</p>
+      </div>
+      <div class="card">
+        <h3>Linha do tempo: eventos reais × alertas do gêmeo</h3>
+        <div class="sub">A antecedência é calculada quando o evento se manifesta (ex.: saída do enxame)</div>
+        <div id="lab-timeline" style="max-height:470px; overflow:auto"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ VALIDAÇÃO -->
+  <section class="view" id="view-validacao">
+    <div id="validation"></div>
+  </section>
+
+  <!-- ============================================================ ARQUITETURA -->
+  <section class="view" id="view-arquitetura">
+    <div id="architecture"></div>
+  </section>
+</main>
+<div id="toasts" aria-live="polite"></div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "name": "Bee Mic",
+  "author": "Gemeo Digital do Apiario",
+  "pins": ["OUT", "VCC", "GND"],
+  "controls": [
+    { "id": "humHz", "label": "Zumbido (Hz)", "type": "range", "min": 150, "max": 350, "step": 1 },
+    { "id": "hum", "label": "Intensidade do zumbido", "type": "range", "min": 0, "max": 0.8, "step": 0.01 },
+    { "id": "piping", "label": "Piping 400-500 Hz (pre-enxame)", "type": "range", "min": 0, "max": 0.6, "step": 0.01 },
+    { "id": "noise", "label": "Ruido", "type": "range", "min": 0, "max": 0.3, "step": 0.01 }
+  ]
+}

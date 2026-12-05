@@ -1,0 +1,37 @@
+# Sobe o sistema completo:  docker compose up --build   →  http://localhost:8000
+#
+#   mosquitto  broker MQTT (1883 TCP, 9001 WebSocket) + ponte opcional para o broker público
+#   twin       gêmeo digital: ingestão MQTT, modelo híbrido, API REST/WebSocket e painel
+#   world      colmeias virtuais (ESP32 simulados em Python), clima e eventos do laboratório
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    ports:
+      - "1883:1883"
+      - "9001:9001"
+    volumes:
+      - ./infra/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    restart: unless-stopped
+
+  twin:
+    build: .
+    environment:
+      MQTT_HOST: mosquitto
+      APIARY_ID: apiario-demo
+      TWIN_DB: /data/twin.db
+    volumes:
+      - twin-data:/data
+    ports:
+      - "8000:8000"
+    depends_on: [mosquitto]
+    restart: unless-stopped
+
+  world:
+    build: .
+    command: ["python", "-m", "simulator.world", "--mqtt-host", "mosquitto", "--hives", "6",
+              "--speed", "900", "--warmup-days", "4"]
+    depends_on: [mosquitto, twin]
+    restart: unless-stopped
+
+volumes:
+  twin-data:

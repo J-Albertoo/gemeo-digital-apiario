@@ -1,0 +1,9 @@
+# Finais de linha LF no repositório (equipe em Windows, Linux e macOS; o CI compara arquivos gerados)
+* text=auto eol=lf
+
+*.wasm binary
+*.pdf binary
+*.png binary
+*.joblib binary
+*.parquet binary
+*.bin binary
