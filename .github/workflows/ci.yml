@@ -52,7 +52,8 @@ jobs:
       # Simulação do ESP32 no Wokwi CI (opcional): requer o segredo WOKWI_CLI_TOKEN
       # (gere em https://wokwi.com/dashboard/ci). Verifica se o nó conecta ao broker e publica:
       # "] publicada" só aparece quando o publish MQTT deu certo ("NÃO publicada (offline)" não casa).
-      # O firmware publica a cada 20 s simulados, então 70 s cobrem até 3 tentativas.
+      # O nó publica ao ligar, logo depois de conectar ao broker e então a cada 20 s simulados;
+      # 70 s dão folga para o Wi-Fi e o broker responderem.
       - name: Simular no Wokwi
         if: ${{ env.WOKWI_CLI_TOKEN != '' }}
         uses: wokwi/wokwi-ci-action@v1

@@ -16,7 +16,7 @@ Projeto da disciplina de IoT. Equipe: **João Alberto Bezerra de Albuquerque, Al
 | Estresse alimentar | **91%** de 66 eventos · mediana **148 h** · 0,022 falso alarme por colmeia·semana |
 | Orfandade (só detecção) | 100% dos 32 eventos detectados em até 72 h · atraso mediano 32 h |
 | Fidelidade do gêmeo | temperatura do ninho com erro médio de **0,16 °C**; reserva de mel estimada só pelo peso com erro médio de **2,0 kg** |
-| ESP32 no Wokwi | compila e roda no editor web; publica telemetria real no MQTT; o comando do painel chega ao ESP32 e o ACK volta |
+| ESP32 no Wokwi | compila e roda no editor web; publica telemetria real no MQTT; o comando do painel chega ao ESP32 e o ACK volta; a cada push, o Wokwi CI simula o nó e exige um publish bem-sucedido |
 | Qualidade | 17 testes automatizados, lint (ruff) e CI no GitHub Actions (Python, firmware, chips WASM) |
 
 Detalhes, ablação e validação cruzada em [Validação](#validação) e em [`docs/validacao.md`](docs/validacao.md).
@@ -319,7 +319,7 @@ A integração contínua ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)
 - roda lint e testes;
 - **compila o firmware do ESP32** com PlatformIO;
 - compila os chips do Wokwi para WebAssembly;
-- se o segredo `WOKWI_CLI_TOKEN` existir, **simula o ESP32 no Wokwi CI** e confere que o nó publica telemetria.
+- se o segredo `WOKWI_CLI_TOKEN` existir (já configurado neste repositório), **simula o ESP32 no Wokwi CI** e só passa se o nó conectar ao broker e publicar (`[telemetria #2] publicada …`); o `NÃO publicada (offline)` do primeiro envio, antes do MQTT conectar, não conta.
 
 ## Limitações e próximos passos
 
