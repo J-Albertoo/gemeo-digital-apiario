@@ -50,12 +50,14 @@ jobs:
             firmware/esp32-colmeia/chips/*.wasm
 
       # Simulação do ESP32 no Wokwi CI (opcional): requer o segredo WOKWI_CLI_TOKEN
-      # (gere em https://wokwi.com/dashboard/ci). Verifica se o nó conecta e publica.
+      # (gere em https://wokwi.com/dashboard/ci). Verifica se o nó conecta ao broker e publica:
+      # "] publicada" só aparece quando o publish MQTT deu certo ("NÃO publicada (offline)" não casa).
+      # O firmware publica a cada 20 s simulados, então 70 s cobrem até 3 tentativas.
       - name: Simular no Wokwi
         if: ${{ env.WOKWI_CLI_TOKEN != '' }}
         uses: wokwi/wokwi-ci-action@v1
         with:
           token: ${{ secrets.WOKWI_CLI_TOKEN }}
           path: firmware/esp32-colmeia
-          timeout: 60000
-          expect_text: "publicada"
+          timeout: 70000
+          expect_text: "] publicada"
