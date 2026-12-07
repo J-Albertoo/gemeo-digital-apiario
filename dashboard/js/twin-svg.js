@@ -1,6 +1,6 @@
 // Ilustração da réplica virtual da colmeia (SVG gerado a partir do estado do gêmeo).
 // Cores do ninho seguem uma escala divergente: azul (frio) ↔ cinza neutro (34,5 °C) ↔ vermelho (quente).
-import { fmtNum } from './charts.js';
+import { fmtNum } from './charts.js?v=3';
 
 const COLD = [0x33, 0x8c, 0xed], MID = [0x6b, 0x63, 0x58], HOT = [0xeb, 0x62, 0x63];
 function mix(a, b, t) { return a.map((v, i) => Math.round(v + (b[i] - v) * t)); }
@@ -22,7 +22,7 @@ function bees(n, rate) {
     const path = i % 3 === 2
       ? `M${ex},${ey} Q${(ex + 200) / 2 + dir * 30},${ey + 40} 200,322`   // entrando
       : `M200,322 Q${(ex + 200) / 2 - dir * 30},${330} ${ex},${ey}`;      // saindo
-    s += `<g opacity="0.95"><ellipse rx="4.2" ry="2.8" fill="#e3a32b" stroke="#1a1408" stroke-width="1">
+    s += `<g opacity="0.95"><ellipse rx="4.2" ry="2.8" opacity="0" fill="#e3a32b" stroke="#1a1408" stroke-width="1">
       <animateMotion dur="${dur.toFixed(2)}s" repeatCount="indefinite" begin="${(i * 0.37).toFixed(2)}s" path="${path}" rotate="auto"/>
       <animate attributeName="opacity" values="0;1;1;0" dur="${dur.toFixed(2)}s" begin="${(i * 0.37).toFixed(2)}s" repeatCount="indefinite"/></ellipse></g>`;
   }
@@ -72,16 +72,15 @@ export function renderTwin(el, h) {
       <rect x="98" y="${honeyTop}" width="204" height="${160 - honeyTop}" fill="#e3a32b" opacity="0.92"/>
       <rect x="98" y="${honeyTop}" width="204" height="${160 - honeyTop}" fill="url(#hexp)"/>
       ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => `<line x1="${98 + i * 20.4}" y1="72" x2="${98 + i * 20.4}" y2="160" stroke="rgba(0,0,0,0.25)" stroke-width="1"/>`).join('')}
-      <text x="104" y="84" fill="#f1ebe0" font-size="11" font-weight="600">Melgueira</text>
-      <text x="296" y="84" fill="#f1ebe0" font-size="11" text-anchor="end">reserva ${fmtNum(reserve, 1)} kg</text>
+      <text x="104" y="84" fill="#f1ebe0" font-size="11" font-weight="600">Mel</text>
+      <text x="296" y="84" fill="#f1ebe0" font-size="11" text-anchor="end">${fmtNum(reserve, 1)} kg</text>
       <!-- ninho -->
       <rect x="90" y="166" width="220" height="140" rx="3" fill="url(#wood)" stroke="#2a2016" stroke-width="1.5"/>
       <ellipse cx="200" cy="238" rx="86" ry="52" fill="url(#broodg)"/>
       ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => `<line x1="${98 + i * 20.4}" y1="172" x2="${98 + i * 20.4}" y2="300" stroke="rgba(0,0,0,0.22)" stroke-width="1"/>`).join('')}
       <text x="104" y="184" fill="#f1ebe0" font-size="11" font-weight="600">Ninho de cria</text>
       <text x="200" y="244" fill="#f1ebe0" font-size="22" font-weight="700" text-anchor="middle">${fmtNum(tb, 1)} °C</text>
-      <text x="200" y="262" fill="#f1ebe0" font-size="10.5" text-anchor="middle" opacity="0.85">sonda DS18B20</text>
-      <circle cx="200" cy="226" r="3" fill="#f1ebe0"/>
+            <circle cx="200" cy="226" r="3" fill="#f1ebe0"/>
       <!-- alvado -->
       <rect x="160" y="306" width="80" height="10" fill="#1a140c" stroke="#2a2016"/>
       <rect x="162" y="308" width="6" height="6" fill="#e24d8b" opacity="0.9"/><rect x="232" y="308" width="6" height="6" fill="#e24d8b" opacity="0.9"/>
@@ -90,7 +89,7 @@ export function renderTwin(el, h) {
       <rect x="96" y="326" width="208" height="14" rx="3" fill="#2b2620" stroke="#4a4237"/>
       <rect x="150" y="344" width="100" height="30" rx="6" fill="#120f0b" stroke="#4a4237"/>
       <text x="200" y="365" fill="#7fe08a" font-size="16" font-weight="700" text-anchor="middle" font-family="ui-monospace,Consolas,monospace">${fmtNum(w, 2)} kg</text>
-      <text x="200" y="388" fill="#a89f90" font-size="10.5" text-anchor="middle">balança · HX711</text>
+      <text x="200" y="388" fill="#a89f90" font-size="10.5" text-anchor="middle">balança</text>
       <!-- DHT22 -->
       <rect x="282" y="168" width="22" height="14" rx="2" fill="#e8e4dc" stroke="#2a2016"/>
       <text x="300" y="196" fill="#f1ebe0" font-size="10.5" text-anchor="end">ar ${fmtNum(th, 1)} °C · ${fmtNum(L.rh_hive, 0)}%</text>
@@ -108,10 +107,10 @@ export function renderTwin(el, h) {
     <circle cx="336" cy="214" r="9" fill="#1a140c" stroke="#a89f90" stroke-width="1.5"/>
     <rect x="333" y="208" width="6" height="10" rx="3" fill="#a89f90"/>
     <text x="336" y="262" fill="#f1ebe0" font-size="10.5" text-anchor="middle">${fmtNum(L.f_dom_hz, 0)} Hz</text>
-    <text x="336" y="276" fill="${piping > 0.3 ? '#e76624' : '#a89f90'}" font-size="10" text-anchor="middle">${piping > 0.3 ? 'piping!' : 'zumbido'}</text>
+    <text x="336" y="276" fill="${piping > 0.3 ? '#e76624' : '#a89f90'}" font-size="10" text-anchor="middle">zumbido</text>
     <!-- tráfego -->
     ${bees(nBees, outPm + inPm)}
-    <text x="200" y="418" fill="#a89f90" font-size="11" text-anchor="middle">alvado · entrada ${fmtNum(inPm, 0)}/min · saída ${fmtNum(outPm, 0)}/min</text>
+    <text x="200" y="418" fill="#a89f90" font-size="11" text-anchor="middle">abelhas por minuto: entram ${fmtNum(inPm, 0)} · saem ${fmtNum(outPm, 0)}</text>
     ${tiltDeg ? `<text x="200" y="36" fill="#dc3c3d" font-size="12" font-weight="700" text-anchor="middle">⚠ inclinação ${fmtNum(tilt, 0)}°</text>` : ''}
   </svg>`;
 }

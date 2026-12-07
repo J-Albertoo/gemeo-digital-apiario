@@ -311,6 +311,14 @@ def create_app(settings: Settings | None = None, start_mqtt: bool = True, engine
 
     # ------------------------------------------------------------------ painel
     if DASHBOARD.exists():
+        @app.middleware("http")
+        async def no_stale_dashboard(request, call_next):
+            # o navegador revalida HTML/JS/CSS a cada carga (ETag), então uma versão nova do painel aparece sem Ctrl+F5
+            resp = await call_next(request)
+            if not request.url.path.startswith(("/api/", "/ws")):
+                resp.headers["Cache-Control"] = "no-cache"
+            return resp
+
         @app.get("/")
         def index():
             return FileResponse(DASHBOARD / "index.html")

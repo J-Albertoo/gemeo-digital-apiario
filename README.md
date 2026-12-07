@@ -2,7 +2,7 @@
 
 **Monitoramento preditivo de estresse e risco de enxameação em colônias de *Apis mellifera***: ESP32 + MQTT + modelo híbrido (física + aprendizado de máquina) + painel web.
 
-Projeto da disciplina de IoT. Equipe: **João Alberto Bezerra de Albuquerque, Alexandre Pedroza, Anderson Rigonatto e Guilherme Carvalho**. A proposta e os slides de andamento estão em [`docs/`](docs/).
+Projeto da disciplina de IoT. Equipe: **João Alberto Bezerra de Albuquerque, Alexandre Pedroza, Anderson Rigonatto e Guilherme Carvalho**. A proposta e os slides de andamento estão em [`docs/`](docs/), junto com a apresentação final ([`docs/apresentacao.pdf`](docs/apresentacao.pdf)).
 
 > **Em uma frase:** cada colmeia tem um nó ESP32 com balança, termômetros, microfone, acelerômetro e contador de abelhas. O gêmeo digital recebe as leituras por MQTT, mantém uma réplica do estado da colônia, combina um modelo físico de termorregulação com *gradient boosting* e avisa **com mais de 24 h de antecedência** quando há risco de enxameação, estresse térmico ou alimentar. Também detecta orfandade e devolve comandos ao campo, como ligar a ventilação.
 
@@ -74,14 +74,14 @@ flowchart LR
 ```
 
 - **Camada física.** O nó ESP32 lê todos os sensores a cada 15 min (20 s na simulação) e publica um JSON (payload v1). O status vai em mensagem retida, com "última vontade" (LWT) para detectar queda. O nó recebe comandos e confirma cada um com ACK. Sem conexão com o gêmeo, ele **liga a ventilação sozinho** se o ninho passar de 36,5 °C (autonomia na borda).
-- **Colmeias virtuais.** Quando não há colmeias reais, um simulador físico-biológico publica exatamente o mesmo protocolo para 6 a 8 colmeias, com relógio acelerado (até 3600×), clima, previsão do tempo e eventos (enxame, onda de calor, escassez, perda de rainha) que podem ser injetados pelo painel.
+- **Colmeias virtuais.** Quando não há colmeias reais, um simulador físico-biológico publica exatamente o mesmo protocolo para 6 a 8 colmeias, com relógio acelerado (até 3600×), clima, previsão do tempo e eventos (enxame, onda de calor, escassez, perda de rainha) que também podem ser injetados pela API (`POST /api/lab/inject`).
 - **Gêmeo.**
   - Valida cada mensagem e mantém janelas de 6 h, 24 h e 72 h de features.
   - Calibra online o modelo térmico da colmeia (força da colônia e sombreamento).
   - Projeta a temperatura do ninho nas próximas 48 h com a previsão do tempo e a reserva de mel nos próximos 7 dias.
   - Funde física, regras e *gradient boosting* em quatro riscos.
   - Abre e fecha alertas com histerese, explica cada alerta (quais sinais fugiram do normal) e pode comandar o ventilador em malha fechada.
-- **Painel.** Mostra visão do apiário, gêmeo animado de cada colmeia, alertas, laboratório de eventos, validação e arquitetura. Tudo é atualizado ao vivo por WebSocket.
+- **Painel.** Três telas simples: o apiário, a réplica de cada colmeia e os alertas. Tudo é atualizado ao vivo por WebSocket.
 
 ## Como rodar
 
@@ -195,18 +195,17 @@ python scripts/run_demo.py --esp32 --no-world --remote-apiary <seu APIARY_ID>
 # ou, com o broker já rodando:  python -m twin.bridge --remote-apiary <seu APIARY_ID>
 ```
 
-A `colmeia-esp32` aparece no painel ao lado das virtuais (com origem "esp32"). Os botões **Ventilador**, **Tara** e **Identificar** do painel acionam o relé, a balança e os LEDs do circuito no Wokwi, e a confirmação (ACK) volta para o painel.
+A `colmeia-esp32` aparece no painel ao lado das virtuais (com origem "esp32"). O botão **Ventilador** do painel aciona o relé do circuito no Wokwi, e a confirmação (ACK) volta para o painel. Tara e identificação (LED) continuam disponíveis pela API (`POST /api/hives/{colmeia}/command`).
 
 ## Painel web
 
 | Aba | Conteúdo |
 |---|---|
-| **Apiário** | indicadores do apiário; um favo com cada colmeia (peso, ninho, tráfego, barras de risco); previsão do tempo; alertas abertos |
-| **Colmeia** | gêmeo animado em SVG (nível de mel, cor do ninho por temperatura, ventilador girando, anéis de som e abelhas na entrada); comandos com ACK; leituras; riscos explicados; gráficos de peso, temperatura medida × modelo físico, projeção de 48 h, reserva e dias até o nível crítico, espectrograma por bandas, *piping*, tráfego, umidade e histórico de risco; diário do apicultor; exportação CSV |
-| **Alertas** | tabela filtrável e reconhecimento de alertas |
-| **Laboratório** | velocidade e pausa do mundo simulado; injeção de eventos; linha do tempo de eventos reais × alertas do gêmeo, com a antecedência medida |
-| **Validação** | critério do projeto, ablação (regras × ML × híbrido), antecedência de cada evento, validação cruzada e margem de erro do gêmeo |
-| **Arquitetura** | diagrama, tópicos MQTT, payload e sensores |
+| **Apiário** | colmeias enviando dados, alertas ativos e temperatura do ar; um cartão por colmeia com peso, temperatura do ninho e três barras de risco (enxame, calor, fome); lista de alertas ativos |
+| **Colmeia** | réplica animada em SVG (mel, cor do ninho pela temperatura, ventilador, zumbido e abelhas na entrada); quatro leituras (peso, mel estimado, temperatura do ninho, umidade); os três riscos; gráficos de peso e de temperatura dos últimos 3 dias; botão do ventilador com confirmação do ESP32 |
+| **Alertas** | tabela com situação, colmeia, alerta, o que fazer e quando |
+
+O painel foi mantido enxuto de propósito, para a apresentação da disciplina. A validação completa continua em [`docs/validacao.md`](docs/validacao.md) e na API (`GET /api/validation`).
 
 ## Sensores, tópicos e payload
 
@@ -290,7 +289,7 @@ No estresse alimentar, a barra perto de 240 h é o limite da janela de busca (10
 
 **Limites.** Os dados são 100% sintéticos: os números medem o método sob as hipóteses do simulador e não substituem a validação em campo.
 
-O relatório completo, regenerado por `python -m models.evaluate`, está em [`docs/validacao.md`](docs/validacao.md). Ele traz validação cruzada, orfandade e margem de erro do gêmeo, e a aba **Validação** do painel mostra os mesmos números.
+O relatório completo, regenerado por `python -m models.evaluate`, está em [`docs/validacao.md`](docs/validacao.md). Ele traz validação cruzada, orfandade e margem de erro do gêmeo, e a API (`GET /api/validation`) devolve os mesmos números.
 
 ## Estrutura do repositório
 
